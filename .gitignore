@@ -1,0 +1,20 @@
+# Godot's import cache, rebuilt by `imp` or by opening the project
+.godot/
+
+# Godot itself and the music samples (see README, "From a fresh clone")
+.tools/
+
+# Exported game and release zips
+build/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Keys, logs, leftovers
+.env
+*.log
+*.tmp
+.claude/settings.local.json
+Thumbs.db
+.DS_Store

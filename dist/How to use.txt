@@ -1,0 +1,86 @@
+MEGA BALLS
+Marble giveaways your chat can join by typing !play. Works with Twitch, Kick and YouTube at the same time.
+
+
+FIRST TIME
+1. Unzip the whole folder, then open MegaBalls.exe.
+   If Windows says "Windows protected your PC", click More info, then Run anyway.
+   It shows this because the game is new and has no paid signing certificate.
+2. Click a channel button at the top right and connect your channels.
+     Twitch    type your channel name. No login.
+     Kick      type your channel name. No login.
+     YouTube   type your handle or paste your stream link, and paste an API key (see below).
+3. In OBS, add a Game Capture of Mega Balls. If the picture is black, use Window Capture.
+
+Try it before you go live: open a lobby and use "Add test players". Test rounds are marked TEST
+and never use up your real game codes.
+
+
+RUNNING A GIVEAWAY
+1. Pick a game.
+     Race            first marble to the finish
+     Knockout race   gates shut behind the leaders and take out everyone else
+     Death match     marbles smash each other until one is left
+     Plinko          the best slot wins; if scores tie, the earliest marble wins
+     Coin pusher     first coin pushed over the edge
+2. Pick who wins: first, last, top 3, top 5, top 10, any top or last number, first and last,
+   a lucky place such as #69, or random places.
+3. Pick the prize. For game codes, copy your list (one code per line), click Codes, then
+   "Add from clipboard".
+4. Click OPEN LOBBY. Viewers type !play. The round starts when the timer runs out, or when you
+   click START.
+
+Everyone gets one marble per account. Marbles are shuffled before the start, so joining early
+gives no advantage.
+
+
+GIVING OUT THE PRIZES
+The winners screen has everything a moderator needs:
+     Copy winners       names only, safe to paste in chat
+     Copy with codes    PRIVATE. Send this to a moderator, not to chat.
+     Send to Discord    posts to your moderators' channel, codes included
+     Pass               winner not around? The prize goes to the next player in line.
+
+Game codes are never shown on screen, so they cannot leak on stream.
+Every round is also saved in Documents\Mega Balls Results: the winners, their codes, and the
+finishing place of every player. "Winners" on the main menu lists past rounds.
+
+To use Discord: open your moderator channel's settings, then Integrations, Webhooks, New Webhook,
+Copy URL. Paste it in Settings. Use a private channel, because codes are included.
+
+
+YOUTUBE API KEY (free, about five minutes, once)
+YouTube only shares live chat with a key.
+1. Click "Get a key" in the Channels window and sign in to Google.
+2. Create a project if asked, then click Enable for YouTube Data API v3.
+3. Open Credentials, Create credentials, API key. Copy it into Mega Balls.
+Google limits how much a free key can be used each day. The game only reads YouTube chat while a
+lobby is open, so use a lobby timer rather than leaving a lobby open for hours.
+
+
+DURING A ROUND
+     1 to 7     pick a camera          0      automatic camera
+     F          fly the camera (W A S D, Q and E for down and up, hold right mouse to look)
+     F11        full screen            Enter  start the round from the lobby
+     M          music on or off        N      next track
+Click a name in the list on the right to follow that player.
+
+
+THE MUSIC
+All of the music was written for this game, so it is not taken from any released song. It follows the
+round: it builds as the leaders close in, drops at the winning moment and changes from round to round.
+
+
+IF SOMETHING GOES WRONG
+Not smooth          Settings, set Graphics to Medium or Low. Keep "Lower resolution to hold the
+                    frame rate" on.
+Too loud or quiet   Settings has separate sliders for music, effects (countdown, winners), marbles
+                    and atmosphere (the background of the scene). To play your own music, press M to
+                    turn the game's music off.
+Chat not joining    Check that the channel button at the top is connected and the lobby is open.
+                    Kick can change its chat service without notice. If Kick alone stops working,
+                    the game needs an update.
+Bots are joining    Add their names under "Never enter these accounts" in Channels.
+Same people win     Turn on "Skip anyone who already won" in Channels.
+
+Needs Windows 10 or 11 (64-bit) and a graphics card with Vulkan support.

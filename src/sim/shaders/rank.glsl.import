@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dsn6ru74lok4n"
+path="res://.godot/imported/rank.glsl-d825a657ad866c204576c98cb08275e8.res"
+
+[deps]
+
+source_file="res://src/sim/shaders/rank.glsl"
+dest_files=["res://.godot/imported/rank.glsl-d825a657ad866c204576c98cb08275e8.res"]
+
+[params]
+

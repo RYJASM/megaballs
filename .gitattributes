@@ -1,0 +1,13 @@
+# Text is stored and checked out with LF, whatever core.autocrlf says: bash and Godot both expect it
+* text=auto eol=lf
+
+# These two ship to Windows players
+dist/*.txt text eol=crlf
+
+*.ogg binary
+*.wav binary
+*.hdr binary
+*.jpg binary
+*.png binary
+*.ico binary
+*.ttf binary

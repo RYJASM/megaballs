@@ -1,0 +1,184 @@
+// Shared data layout for the Mega Balls GPU simulation.
+// Every pass binds the same buffers; solve reads *_in and writes *_out, then the host swaps them.
+
+#define MAX_BODIES 262144u
+#define GRID_CELLS 262144u
+#define GRID_BLOCK 512u
+#define END 0xFFFFFFFFu
+#define PI 3.14159265
+
+// Body states (low 8 bits of S.x). Bits 8..15 hold the next knockout gate index.
+#define ST_EMPTY 0u
+#define ST_ACTIVE 1u
+#define ST_FINISHED 2u   // has a recorded result, still rolling
+#define ST_DYING 3u      // eliminated, playing its death pop
+#define ST_GONE 4u
+#define ST_HOUSE 5u      // coin pusher house coin, not a player
+
+#define MODE_RACE 0
+#define MODE_DEATHMATCH 1
+#define MODE_PLINKO 2
+#define MODE_KNOCKOUT 3
+#define MODE_COINS 4
+
+#define EV_FINISH 1u
+#define EV_ELIM 2u
+
+// Primitive shapes
+#define PR_BOX 0
+#define PR_CYL 1       // axis = local Y
+#define PR_SPHERE 2
+#define PR_ZONE 3      // no collision: accelerates bodies along extra.xyz
+
+// Primitive motions
+#define MO_STATIC 0
+#define MO_SPIN 1      // constant rotation about axis
+#define MO_SLIDE 2     // sine translation along axis
+#define MO_SWING 3     // sine rotation about axis
+#define MO_GATE 4      // slides along axis when the round starts
+
+struct Prim {
+	vec4 pos_shape;    // xyz, shape
+	vec4 quat;
+	vec4 half_round;   // box half extents | cyl (radius, half height) | sphere radius ; w = edge rounding
+	vec4 axis_motion;  // xyz axis, motion
+	vec4 motion;       // speed (rad/s), amplitude, phase, pivot offset along local Y (swing)
+	vec4 surface;      // restitution, friction, kick (m/s added along the normal), bounding radius
+	vec4 extra;        // zone acceleration
+};
+struct PrimState { vec4 pos; vec4 quat; vec4 vel; vec4 omega; };
+struct Event { uint kind_id; uint step; float frac; float data; vec4 pos_killer; };
+
+layout(set = 0, binding = 0, std430) restrict readonly buffer ParamsB { vec4 U[48]; };
+layout(set = 0, binding = 1, std430) restrict buffer PInB { vec4 P_in[]; };
+layout(set = 0, binding = 2, std430) restrict buffer VInB { vec4 V_in[]; };   // w = hit points
+layout(set = 0, binding = 3, std430) restrict buffer QInB { vec4 Q_in[]; };
+layout(set = 0, binding = 4, std430) restrict buffer WInB { vec4 W_in[]; };   // w = stuck timer / death timer
+layout(set = 0, binding = 5, std430) restrict buffer SInB { uvec4 S_in[]; };  // state, track sample, last hitter + 1, fx (float bits)
+layout(set = 0, binding = 6, std430) restrict buffer POutB { vec4 P_out[]; };
+layout(set = 0, binding = 7, std430) restrict buffer VOutB { vec4 V_out[]; };
+layout(set = 0, binding = 8, std430) restrict buffer QOutB { vec4 Q_out[]; };
+layout(set = 0, binding = 9, std430) restrict buffer WOutB { vec4 W_out[]; };
+layout(set = 0, binding = 10, std430) restrict buffer SOutB { uvec4 S_out[]; };
+layout(set = 0, binding = 11, std430) restrict buffer StartB { uint cell_start[]; };   // counts, then exclusive prefix sums
+layout(set = 0, binding = 12, std430) restrict buffer CellOfB { uvec2 body_cell[]; };  // (cell, rank inside the cell)
+layout(set = 0, binding = 13, std430) restrict readonly buffer PrimB { Prim prims[]; };
+layout(set = 0, binding = 14, std430) restrict buffer PrimStateB { PrimState prim_state[]; };
+layout(set = 0, binding = 15, std430) restrict readonly buffer CellB { uvec2 prim_cells[]; };
+layout(set = 0, binding = 16, std430) restrict readonly buffer CellIdxB { uint prim_idx[]; };
+layout(set = 0, binding = 17, std430) restrict readonly buffer TrackB { vec4 T[]; };
+layout(set = 0, binding = 18, std430) restrict buffer LookB { uvec4 look[]; };  // rgba8 colour, pattern, seed, highlight
+layout(set = 0, binding = 19, std430) restrict buffer StatsB {
+	uint event_count;
+	uint alive_count;
+	uint spare0;
+	uint spare1;
+	uint gate_count[8];
+	uint gate_closed[8]; // step at which the gate shut, 0 = open
+	uint leader_count;
+	uint trailer_count;
+	uint thresh_hi;
+	uint thresh_lo;
+#define rescued lod_count[5]
+	uint lod_count[8];   // 5 bodies saved by the safety net, 0-4 instances per LOD, 6 nearby name-tag picks, 7 median ranking bin
+	// What a listener at the camera hears, in three distance bands (near, mid, far). Totals only ever
+	// count up and may wrap, so the host works with differences.
+	uint ear_knock[3];   // impact energy after distance loss, in 1/64ths
+	uint ear_right[3];   // the part of ear_knock arriving from the right
+	uint ear_count[3];   // number of impacts
+	uint ear_roll[3];    // rolling energy, sampled once per frame and scaled by its steps
+	uint ear_picks;      // impacts loud enough to be heard singly, written round-robin to picks[EAR_ROW..]
+	uint ear_pad[3];
+};
+#define EAR_ROW 1122u
+#define EAR_PICKS 64u
+layout(set = 0, binding = 20, std430) restrict buffer EventB { Event events[]; };
+layout(set = 0, binding = 21, std430) restrict buffer HistB { uint hist[]; };
+layout(set = 0, binding = 22, std430) restrict buffer PickB { vec4 picks[]; };    // leaders then trailers: (pos, id) (vel, key)
+layout(set = 0, binding = 23, std430) restrict buffer KillB { uint kills[]; };
+// Solid bodies copied into cell order every substep, so neighbours are contiguous in memory.
+layout(set = 0, binding = 24, std430) restrict buffer SortPB { vec4 sort_p[]; };       // xyz, body id (bits)
+layout(set = 0, binding = 25, std430) restrict buffer SortVB { vec4 sort_v[]; };
+layout(set = 0, binding = 26, std430) restrict buffer SortWB { vec4 sort_w[]; };
+layout(set = 0, binding = 27, std430) restrict buffer BlockB { uint block_sum[]; };
+
+layout(push_constant, std430) uniform Push {
+	uint step;
+	float time;     // seconds since the round started; negative in the lobby
+	float dt;
+	uint arg0;
+	uint arg1;
+	uint arg2;
+	uint arg3;
+	float farg;
+} pc;
+
+// Named views over the parameter block. Keep in step with marble_sim.gd::_write_params().
+#define gravity U[0].xyz
+#define radius U[0].w
+#define bounds_min U[1].xyz
+#define coin_half U[1].w
+#define bounds_max U[2].xyz
+#define mode int(U[2].w)
+#define body_count uint(U[3].x)
+#define restitution U[3].y
+#define friction U[3].z
+#define roll_drag U[3].w
+#define track_samples int(U[4].x)
+#define finish_s U[4].y
+#define track_end_s U[4].z
+#define air_drag U[4].w
+#define pgrid_origin U[5].xyz
+#define pgrid_cell U[5].w
+#define pgrid_dims ivec3(U[6].xyz)
+#define prim_count uint(U[6].w)
+#define arena_radius U[7].x
+#define arena_y U[7].y
+#define storm_radius U[7].z
+#define arena_curve U[7].w
+#define damage_mult U[8].x
+#define brawl_accel U[8].y
+#define kill_y U[8].z
+#define running (U[8].w > 0.5)
+#define spawn_pos U[9].xyz
+#define bed_front U[9].w
+#define spawn_half U[10].xyz
+#define gate_total int(U[10].w)
+#define spawn_quat U[11]
+#define gate_s(i) U[12 + (i) / 4][(i) % 4]
+#define gate_quota(i) U[14 + (i) / 4][(i) % 4]
+#define key_min U[16].x
+#define key_max U[16].y
+#define slot_y U[16].z
+#define slot_count U[16].w
+#define seed_salt uint(U[17].x)
+#define max_speed U[17].y
+#define shuffle_flash U[17].z
+#define wave_speed U[17].w
+#define ear_pos U[20].xyz
+#define ear_side U[28].xyz     // unit vector to the listener's right
+#define ear_gate U[28].w       // energy an impact needs to be reported singly
+
+vec3 qrot(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+vec3 qrot_inv(vec4 q, vec3 v) { return qrot(vec4(-q.xyz, q.w), v); }
+vec4 qmul(vec4 a, vec4 b) {
+	return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz));
+}
+vec4 qaxis(vec3 axis, float ang) { return vec4(axis * sin(ang * 0.5), cos(ang * 0.5)); }
+
+uint hash_u(uint x) {
+	x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16;
+	return x;
+}
+float hash_f(uint x) { return float(hash_u(x) >> 8) / 16777216.0; }
+
+// Marbles use cubic cells one diameter wide. Coins are thin, so their cells are squashed in Y.
+vec3 cell_size() {
+	float d = 2.0 * radius * 1.001;
+	return mode == MODE_COINS ? vec3(d, max(4.0 * coin_half, 0.02), d) : vec3(d);
+}
+ivec3 cell_of(vec3 p) { return ivec3(floor(p / cell_size())); }
+// Cells along X stay adjacent, so one row of three neighbours is a single contiguous range.
+uint row_hash(int y, int z) { return hash_u(uint(y) * 19349663u ^ uint(z) * 83492791u); }
+uint cell_index(ivec3 c) { return (row_hash(c.y, c.z) + uint(c.x)) & (GRID_CELLS - 1u); }
+bool is_solid(uint state) { uint s = state & 0xFFu; return s == ST_ACTIVE || s == ST_FINISHED || s == ST_HOUSE; }

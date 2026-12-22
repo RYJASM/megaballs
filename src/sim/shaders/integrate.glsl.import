@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cqsoq6dy55ipf"
+path="res://.godot/imported/integrate.glsl-d3bb62e2148d6bfc219a4c464e5ec161.res"
+
+[deps]
+
+source_file="res://src/sim/shaders/integrate.glsl"
+dest_files=["res://.godot/imported/integrate.glsl-d3bb62e2148d6bfc219a4c464e5ec161.res"]
+
+[params]
+

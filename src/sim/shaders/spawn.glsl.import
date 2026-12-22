@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cr240vvq6fxqo"
+path="res://.godot/imported/spawn.glsl-111f072887543dd38acfa8f1108a0fa9.res"
+
+[deps]
+
+source_file="res://src/sim/shaders/spawn.glsl"
+dest_files=["res://.godot/imported/spawn.glsl-111f072887543dd38acfa8f1108a0fa9.res"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dgpmojklli2v5"
+path="res://.godot/imported/prims.glsl-5de4341535846731e18fad8b71fe4c4a.res"
+
+[deps]
+
+source_file="res://src/sim/shaders/prims.glsl"
+dest_files=["res://.godot/imported/prims.glsl-5de4341535846731e18fad8b71fe4c4a.res"]
+
+[params]
+
