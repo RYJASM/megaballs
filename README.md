@@ -5,6 +5,15 @@ race, fight or drop; the winners screen hands names and prize codes to moderator
 
 The streamer guide that ships with the game is [dist/How to use.txt](dist/How%20to%20use.txt).
 
+![Knockout race: 5,000 marbles pour down a neon-lit track at night, with player names over them and the leaders listed](docs/screenshots/knockout.jpg)
+**Knockout race.** Gates shut behind the leaders and take out everyone else.
+
+| | |
+| --- | --- |
+| ![Race: 20,000 marbles on a track above the sea at sunset](docs/screenshots/race.jpg)<br>**Race.** First marble to the finish. | ![Death match: marbles knock each other out in an arena with spinning bars](docs/screenshots/deathmatch.jpg)<br>**Death match.** The last marble rolling wins. |
+| ![Plinko: marbles fall past pegs into numbered slots](docs/screenshots/plinko.jpg)<br>**Plinko.** The best slot wins. | ![Coin pusher: player coins pushed towards the edge over a bed of gold coins](docs/screenshots/coins.jpg)<br>**Coin pusher.** First coin over the edge. |
+| ![Lobby: marbles drop in as viewers type !play](docs/screenshots/lobby.jpg)<br>**Lobby.** A marble drops in for every `!play`. | ![Winners screen: three marbles on a podium beside the winners list](docs/screenshots/winners.jpg)<br>**Winners.** Copy, send to Discord, or pass the prize on. |
+
 ## Run and build
 
 The project uses Godot 4.7.2 (GDScript, Forward+). The commands below expect a copy of it in `.tools/godot`, which is not
